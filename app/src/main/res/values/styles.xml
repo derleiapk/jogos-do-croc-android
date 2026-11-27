@@ -1,0 +1,7 @@
+<resources>
+    <color name="croc_bg">#FFF2D2</color>
+    <style name="CrocTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/croc_bg</item>
+        <item name="android:colorAccent">#2E9E55</item>
+    </style>
+</resources>
