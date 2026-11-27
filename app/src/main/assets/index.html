@@ -7085,6 +7085,25 @@ function drawMusicaNews(c,t){c.fillStyle='#2E9E55';c.fillRect(0,0,960,540);
   const kw=960/10;for(let i=0;i<10;i++){c.fillStyle='#FFFFFF';c.fillRect(i*kw+3,330,kw-6,210);c.fillStyle=nc[i%7];c.fillRect(i*kw+18,500,kw-36,14)}
   c.fillStyle='#2B3125';for(const w of [0,1,3,4,5,7,8])c.fillRect((w+1)*kw-28,330,56,120)}
 
+/* ===== MÚSICA DE FUNDO (menu e jogos) ===== */
+var bgmOn=true;try{bgmOn=localStorage.getItem('croc-bgm')!=='off'}catch(e){}
+const BGM={
+  tracks:{menu:{key:60,bpm:100,vol:.5},game:{key:65,bpm:88,vol:.3,lull:true}},
+  quiet:['cartoon','serieEp','music','books'],
+  cur:null,
+  play(k){this.cur=k;if(!bgmOn||!soundOn||document.hidden)return;Music.start(this.tracks[k])},
+  off(){this.cur=null;Music.stop()},
+  wrap(){
+    for(const id in GAMES){const g=GAMES[id];if(!g||g._bgm||typeof g.start!=='function')continue;const o=g.start;g._bgm=1;
+      g.start=function(){const quiet=BGM.quiet.includes(g.cat);if(quiet){BGM.cur=null;Music.stop()}const r=o.apply(this,arguments);if(!quiet)BGM.play('game');return r}}
+    if(!showMenu._bgm){const sm=showMenu;showMenu=function(){const r=sm.apply(this,arguments);BGM.play('menu');return r};showMenu._bgm=1}
+  }
+};
+setTimeout(()=>{BGM.wrap();if(typeof hub!=='undefined'&&hub==='home')BGM.play('menu')},0);
+// O navegador só deixa tocar som depois do primeiro toque na tela.
+document.addEventListener('pointerdown',()=>{if(BGM.cur&&bgmOn&&soundOn&&!Music.timer)BGM.play(BGM.cur)},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Music.stop();else if(BGM.cur)BGM.play(BGM.cur)});
+
 
 EPISODES.forEach((E,ei)=>{const id='ep'+(ei+1);
   GAMES[id]={title:E.title,cat:'cartoon',color:'blue',prev:emo(E.e),meta:()=>watched.has(id)?'✔ Assistido':`Episódio ${ei+1}`,skipLabel:ei<EPISODES.length-1?'Próximo episódio':'Primeiro episódio',
@@ -7187,12 +7206,14 @@ function showSettings(){current=null;hub='settings';document.body.classList.remo
     <div class="cfg">
       <div class="cfgme"><span class="hav">${player.av}</span><div><b>${esc(player.name||'Jogador')}</b><small>${softStar()} ${stars} estrelas</small></div><button class="cbtn" id="cEdit">Editar nome e personagem</button></div>
       <label class="atog"><input type="checkbox" id="cSnd" ${soundOn?'checked':''}><span></span>Sons, músicas e voz do Croc</label>
+      <label class="atog"><input type="checkbox" id="cBgm" ${bgmOn?'checked':''}><span></span>Música de fundo</label>
       <button class="cbtn" id="cSwap">Trocar de jogador</button>
       <button class="cbtn" id="cIntro">Ver a abertura de novo</button>
       <button class="cbtn danger" id="cDel">Apagar este jogador</button>
     </div>`);
   $('#back').onclick=()=>showMenu();$('#cEdit').onclick=()=>showName();$('#cSwap').onclick=()=>{stash();showProfiles()};$('#cIntro').onclick=showIntro;
-  $('#cSnd').onchange=e=>{soundOn=e.target.checked;save();if(soundOn)sfx.ok()};
+  $('#cSnd').onchange=e=>{soundOn=e.target.checked;save();if(soundOn){sfx.ok();BGM.play('menu')}else Music.stop()};
+  $('#cBgm').onchange=e=>{bgmOn=e.target.checked;try{localStorage.setItem('croc-bgm',bgmOn?'on':'off')}catch(x){}if(bgmOn)BGM.play('menu');else Music.stop()};
   $('#cDel').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tem certeza? Toque de novo para apagar';return}
     lsSet('croc-p-'+activeId,null);profiles=profiles.filter(p=>p.id!==activeId);PKEYS.forEach(k=>lsSet(k,null));
     if(profiles.length){activeId=profiles[0].id;unstash(activeId);saveProfiles();goReload('profiles')}else{activeId=null;saveProfiles();goReload('new')}};
